@@ -2,6 +2,11 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  ReCaptchaV3Provider,
+} from 'firebase/app-check';
 
 // Firebase configuration from environment variables
 const firebaseConfig = {
@@ -25,10 +30,31 @@ let app = null;
 let db = null;
 let auth = null;
 let storage = null;
+let appCheck = null;
+
+const recaptchaSiteKey =
+  import.meta.env.VITE_RECAPTCHA_SITE_KEY || '6Lf5NVYuAAAAABqetBtY9zURsgoHxPxD2YdN0p6k';
 
 if (isFirebaseConfigured) {
   try {
     app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+
+    if (typeof window !== 'undefined' && recaptchaSiteKey) {
+      try {
+        const provider =
+          import.meta.env.VITE_RECAPTCHA_PROVIDER === 'v3'
+            ? new ReCaptchaV3Provider(recaptchaSiteKey)
+            : new ReCaptchaEnterpriseProvider(recaptchaSiteKey);
+
+        appCheck = initializeAppCheck(app, {
+          provider,
+          isTokenAutoRefreshEnabled: true,
+        });
+      } catch (appCheckErr) {
+        console.warn('Firebase App Check initialization warning:', appCheckErr);
+      }
+    }
+
     db = getFirestore(app);
     auth = getAuth(app);
     storage = getStorage(app);
@@ -37,4 +63,4 @@ if (isFirebaseConfigured) {
   }
 }
 
-export { app, db, auth, storage };
+export { app, db, auth, storage, appCheck };
