@@ -1,9 +1,14 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Admin helper: replace the placeholder emails below with your real admin email(s) before publishing.
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'password';
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email in [
+          'admin1@example.com',
+          'admin2@example.com'
+        ];
     }
 
     // Public read access to project images; admin-only image uploads up to 2MB

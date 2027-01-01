@@ -2,12 +2,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admin helper: requires authenticated Email/Password user.
-    // Recommended: also restrict to your exact admin email or custom claim in Firebase Console, e.g.:
-    //   && request.auth.token.email == 'your-admin-email@example.com'
+    // Admin helper: requires authenticated Email/Password user whose email is in the allowlist.
+    // Replace the placeholder emails below with your real admin email(s) before publishing in Firebase Console.
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'password';
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email in [
+          'admin1@example.com',
+          'admin2@example.com'
+        ];
     }
 
     function isNonEmptyString(val, maxLen) {
