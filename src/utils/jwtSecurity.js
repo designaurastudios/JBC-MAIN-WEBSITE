@@ -200,13 +200,11 @@ export function generateFallbackJwt(user, validityMinutes = 120) {
 export function getClientFingerprint() {
   if (typeof window === 'undefined') return 'server';
   const nav = window.navigator || {};
-  const screen = window.screen || {};
+  // Use stable environment signals so DevTools device emulation, window resizing,
+  // or multi-monitor DPI changes do not falsely invalidate an active admin session.
   const data = [
-    nav.userAgent || '',
     nav.language || '',
-    screen.width || '',
-    screen.height || '',
-    screen.colorDepth || '',
+    nav.platform || '',
     Intl?.DateTimeFormat()?.resolvedOptions()?.timeZone || ''
   ].join('|');
 

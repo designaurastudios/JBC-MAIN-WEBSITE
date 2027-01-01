@@ -235,7 +235,7 @@ export function AdminDashboard() {
     setSaveStatus(null);
 
     try {
-      await updateCompanyDetails({
+      const res = await updateCompanyDetails({
         phone: formData.phone,
         whatsapp: formData.whatsapp,
         email: formData.email,
@@ -250,9 +250,16 @@ export function AdminDashboard() {
         socialLinks: socialLinks
       });
 
-      setSaveStatus('success');
-      setSaveMessage('All basic details & social channels updated successfully!');
-      toast.success('Basic details & social channels updated in real time!');
+      if (res?.isLocal || res?.fallback) {
+        const reason = res?.error || 'Firebase not configured or permission denied';
+        setSaveStatus('error');
+        setSaveMessage(`Saved to this browser only — cloud sync failed (${reason}). Other domains will not see this update.`);
+        toast.error(`Cloud sync failed (${reason}). Saved locally only.`);
+      } else {
+        setSaveStatus('success');
+        setSaveMessage('All basic details & social channels updated successfully!');
+        toast.success('Basic details & social channels updated in real time!');
+      }
     } catch (err) {
       console.error(err);
       setSaveStatus('error');
@@ -380,15 +387,25 @@ export function AdminDashboard() {
 
     try {
       if (editingProjectId) {
-        await editProject(editingProjectId, projectForm);
-        const msg = 'Project updated successfully in real time!';
-        setProjectActionStatus(msg);
-        toast.success(msg);
+        const res = await editProject(editingProjectId, projectForm);
+        if (res?.isLocal || res?.fallback) {
+          const reason = res?.error || 'Firebase permission denied or offline';
+          toast.error(`Saved locally only — Firebase sync failed (${reason}).`);
+        } else {
+          const msg = 'Project updated successfully in real time!';
+          setProjectActionStatus(msg);
+          toast.success(msg);
+        }
       } else {
-        await createProject(projectForm);
-        const msg = 'New project added successfully!';
-        setProjectActionStatus(msg);
-        toast.success(msg);
+        const res = await createProject(projectForm);
+        if (res?.isLocal || res?.fallback) {
+          const reason = res?.error || 'Firebase permission denied or offline';
+          toast.error(`Saved locally only — Firebase sync failed (${reason}).`);
+        } else {
+          const msg = 'New project added successfully!';
+          setProjectActionStatus(msg);
+          toast.success(msg);
+        }
       }
       setIsModalOpen(false);
       setTimeout(() => setProjectActionStatus(null), 3500);
@@ -440,10 +457,15 @@ export function AdminDashboard() {
       onConfirm: async () => {
         setDeleteConfirmModal(prev => ({ ...prev, isProcessing: true }));
         try {
-          await removeProject(id);
-          const msg = `"${name}" deleted successfully.`;
-          setProjectActionStatus(msg);
-          toast.success(msg);
+          const res = await removeProject(id);
+          if (res?.isLocal || res?.fallback) {
+            const reason = res?.error || 'Firebase permission denied or offline';
+            toast.error(`Deleted locally only — Firebase sync failed (${reason}).`);
+          } else {
+            const msg = `"${name}" deleted successfully.`;
+            setProjectActionStatus(msg);
+            toast.success(msg);
+          }
           setTimeout(() => setProjectActionStatus(null), 3500);
           closeDeleteConfirmModal();
         } catch (err) {

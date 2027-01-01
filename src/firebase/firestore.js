@@ -41,7 +41,7 @@ export async function addDocumentSafely(collectionName, data) {
       stored.unshift(newDoc);
       localStorage.setItem(`jbc_${collectionName}`, JSON.stringify(stored));
       window.dispatchEvent(new CustomEvent(`jbc_${collectionName}_updated`, { detail: stored }));
-      return { success: true, id: mockId, isLocal: true, fallback: true };
+      return { success: true, id: mockId, isLocal: true, fallback: true, error: error.code || error.message };
     }
   } else {
     // Local storage fallback for offline/demo operation
@@ -79,7 +79,7 @@ export async function setDocumentSafely(collectionName, docId, data) {
       return { success: true, id: docId, isLocal: false };
     } catch (error) {
       console.warn(`Firestore save to cloud (${collectionName}/${docId}) skipped (${error.code || error.message}). Local offline cache preserved.`);
-      return { success: true, id: docId, isLocal: true, fallback: true };
+      return { success: true, id: docId, isLocal: true, fallback: true, error: error.code || error.message };
     }
   }
 
@@ -111,7 +111,7 @@ export async function updateDocumentSafely(collectionName, docId, data) {
       return { success: true, id: docId, isLocal: false };
     } catch (error) {
       console.warn(`Firestore update cloud skipped for ${collectionName}/${docId} (${error.code || error.message}). Local cache preserved.`);
-      return { success: true, id: docId, isLocal: true, fallback: true };
+      return { success: true, id: docId, isLocal: true, fallback: true, error: error.code || error.message };
     }
   }
 
@@ -134,7 +134,7 @@ export async function deleteDocumentSafely(collectionName, docId) {
       return { success: true, id: docId, isLocal: false };
     } catch (error) {
       console.warn(`Firestore delete cloud skipped for ${collectionName}/${docId} (${error.code || error.message}). Local cache updated.`);
-      return { success: true, id: docId, isLocal: true, fallback: true };
+      return { success: true, id: docId, isLocal: true, fallback: true, error: error.code || error.message };
     }
   }
 
