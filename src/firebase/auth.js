@@ -1,10 +1,11 @@
-import { auth, isFirebaseConfigured } from './config';
+import { auth, db, isFirebaseConfigured } from './config';
 import { 
   signInWithEmailAndPassword, 
   signOut, 
   onAuthStateChanged,
   sendPasswordResetEmail
 } from 'firebase/auth';
+import { collection, getDocs, limit, query } from 'firebase/firestore';
 
 /**
  * Friendly error mapper for Firebase Auth error codes (Email & Password)
@@ -47,8 +48,41 @@ import {
 } from '../utils/jwtSecurity';
 
 /**
+ * Verify that the signed-in Firebase user is an authorized administrator.
+ * Checks optional VITE_ADMIN_EMAILS allowlist and verifies against server-side Firestore rules.
+ */
+async function verifyAdminAccess(user) {
+  if (!user || !user.email) return false;
+
+  const envAllowlist = (import.meta.env.VITE_ADMIN_EMAILS || '')
+    .split(',')
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (envAllowlist.length > 0 && !envAllowlist.includes(user.email.toLowerCase())) {
+    return false;
+  }
+
+  if (db) {
+    try {
+      await getDocs(query(collection(db, 'contactMessages'), limit(1)));
+      return true;
+    } catch (err) {
+      if (err?.code === 'permission-denied' || err?.message?.includes('permission-denied')) {
+        return false;
+      }
+      // Network or transient error: only fail closed if allowlist wasn't matched
+      console.warn('Admin verification check warning:', err);
+      return false;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Admin Authentication - Email & Password Sign In
- * Uses real Firebase Auth SDK (signInWithEmailAndPassword) and issues signed RFC 7519 JWT
+ * Uses real Firebase Auth SDK (signInWithEmailAndPassword) and verifies admin authorization
  */
 export async function loginUser(email, password) {
   const trimmedEmail = email?.trim() || '';
@@ -69,11 +103,21 @@ export async function loginUser(email, password) {
   if (isFirebaseConfigured && auth) {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+
+      // 2. Verify this account is actually an authorized admin (not just any Firebase Auth user)
+      const isAuthorized = await verifyAdminAccess(userCredential.user);
+      if (!isAuthorized) {
+        await signOut(auth).catch(() => {});
+        clearSecureSessionJwt();
+        const err = new Error('Access denied: This account is not authorized as an administrator.');
+        err.code = 'auth/unauthorized-admin';
+        throw err;
+      }
       
-      // 2. Retrieve the RS256 cryptographically signed JWT ID Token from Google Firebase
+      // 3. Retrieve the RS256 cryptographically signed JWT ID Token from Google Firebase
       const jwtToken = await userCredential.user.getIdToken();
       
-      // 3. Store in secure session vault & record activity
+      // 4. Store in secure session vault & record activity
       saveSecureSessionJwt(jwtToken);
       resetLoginRateLimit();
       
@@ -83,7 +127,9 @@ export async function loginUser(email, password) {
       };
     } catch (error) {
       recordFailedLoginAttempt();
-      const friendlyMsg = getAuthErrorMessage(error);
+      const friendlyMsg = error?.code === 'auth/unauthorized-admin'
+        ? error.message
+        : getAuthErrorMessage(error);
       const customErr = new Error(friendlyMsg);
       customErr.code = error.code;
       throw customErr;
@@ -144,6 +190,13 @@ export function subscribeToAuthChanges(callback) {
   if (isFirebaseConfigured && auth) {
     return onAuthStateChanged(auth, async (user) => {
       if (user) {
+        const isAuthorized = await verifyAdminAccess(user);
+        if (!isAuthorized) {
+          await signOut(auth).catch(() => {});
+          clearSecureSessionJwt();
+          callback(null);
+          return;
+        }
         try {
           const token = await user.getIdToken();
           saveSecureSessionJwt(token);
