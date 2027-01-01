@@ -75,7 +75,7 @@ export function RequestQuote() {
     if (!phoneTrimmed) {
       errs.phone = 'Please enter your 10-digit mobile number.';
     } else if (!/^\d{10}$/.test(phoneTrimmed)) {
-      errs.phone = 'Please enter a valid 10-digit phone number (e.g. XXXXXXXXXX).';
+      errs.phone = 'Please enter a valid 10-digit phone number (e.g. 1234567890).';
     }
 
     // 3. Email Address (Required)
