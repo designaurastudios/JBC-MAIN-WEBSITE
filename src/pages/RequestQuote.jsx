@@ -10,6 +10,7 @@ import { Textarea } from '../components/ui/Textarea';
 import { Alert } from '../components/ui/Alert';
 import { submitQuoteRequest } from '../services/quoteService';
 import { FadeIn } from '../components/ui/FadeIn';
+import { RecaptchaV2 } from '../components/ui/RecaptchaV2';
 import { useCompanyInfo } from '../context/CompanyContext';
 import toast from 'react-hot-toast';
 import { 
@@ -38,6 +39,8 @@ export function RequestQuote() {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [feedbackMessage, setFeedbackMessage] = useState('');
 
@@ -113,6 +116,10 @@ export function RequestQuote() {
       errs.projectType = 'Please select a property type.';
     }
 
+    if (!captchaToken) {
+      errs.captcha = 'Please complete the "I\'m not a robot" verification.';
+    }
+
     // Note: message is OPTIONAL
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -172,6 +179,8 @@ export function RequestQuote() {
         projectType: 'Residential Flat / Apartment',
         message: '',
       });
+      setCaptchaToken(null);
+      setCaptchaResetKey((k) => k + 1);
       setErrors({});
     } catch (err) {
       console.error('Quote error:', err);
@@ -384,6 +393,17 @@ export function RequestQuote() {
                       placeholder="Enter any additional requirement details (optional)..."
                       required={false}
                       disabled={isSubmitting}
+                    />
+
+                    <RecaptchaV2
+                      resetKey={captchaResetKey}
+                      error={errors.captcha}
+                      onVerify={(token) => {
+                        setCaptchaToken(token);
+                        if (errors.captcha) {
+                          setErrors((prev) => ({ ...prev, captcha: null }));
+                        }
+                      }}
                     />
 
                     <div className="pt-2">

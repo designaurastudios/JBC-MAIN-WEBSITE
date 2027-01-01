@@ -10,6 +10,7 @@ import { Alert } from '../components/ui/Alert';
 import { useCompanyInfo } from '../context/CompanyContext';
 import { submitContactMessage } from '../services/contactService';
 import { FadeIn } from '../components/ui/FadeIn';
+import { RecaptchaV2 } from '../components/ui/RecaptchaV2';
 import toast from 'react-hot-toast';
 import { 
   FaWhatsapp, 
@@ -32,6 +33,8 @@ export function Contact() {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [submitFeedback, setSubmitFeedback] = useState('');
 
@@ -72,6 +75,10 @@ export function Contact() {
     // 4. Service Needed (Required)
     if (!formData.serviceRequired) {
       errs.serviceRequired = 'Please select a primary service needed.';
+    }
+
+    if (!captchaToken) {
+      errs.captcha = 'Please complete the "I\'m not a robot" verification.';
     }
 
     // Note: message is OPTIONAL as requested
@@ -123,6 +130,8 @@ export function Contact() {
         serviceRequired: '',
         message: '',
       });
+      setCaptchaToken(null);
+      setCaptchaResetKey((k) => k + 1);
       setErrors({});
     } catch (err) {
       console.error('Contact error:', err);
@@ -261,6 +270,17 @@ export function Contact() {
                       placeholder="Enter any additional requirement details (optional)..."
                       required={false}
                       disabled={isSubmitting}
+                    />
+
+                    <RecaptchaV2
+                      resetKey={captchaResetKey}
+                      error={errors.captcha}
+                      onVerify={(token) => {
+                        setCaptchaToken(token);
+                        if (errors.captcha) {
+                          setErrors((prev) => ({ ...prev, captcha: null }));
+                        }
+                      }}
                     />
 
                     <div className="pt-2">

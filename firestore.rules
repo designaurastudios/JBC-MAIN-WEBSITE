@@ -30,7 +30,7 @@ service cloud.firestore {
                     && isNonEmptyString(request.resource.data.fullName, 120)
                     && isNonEmptyString(request.resource.data.phone, 30)
                     && isNonEmptyString(request.resource.data.email, 160)
-                    && isNonEmptyString(request.resource.data.message, 3000)
+                    && isOptionalString(request.resource.data.message, 3000)
                     && isOptionalString(request.resource.data.serviceRequired, 120)
                     && isOptionalString(request.resource.data.leadType, 40)
                     && isOptionalString(request.resource.data.submittedAt, 40);
@@ -48,7 +48,7 @@ service cloud.firestore {
                     && isNonEmptyString(request.resource.data.fullName, 120)
                     && isNonEmptyString(request.resource.data.phone, 30)
                     && isNonEmptyString(request.resource.data.email, 160)
-                    && isNonEmptyString(request.resource.data.projectDescription, 4000)
+                    && isOptionalString(request.resource.data.projectDescription, 4000)
                     && isOptionalString(request.resource.data.serviceRequired, 120)
                     && isOptionalString(request.resource.data.siteAddress, 300)
                     && isOptionalString(request.resource.data.googleMapsLink, 500)
