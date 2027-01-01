@@ -89,36 +89,21 @@ export async function loginUser(email, password) {
       throw customErr;
     }
   } else {
-    // 4. Demo Fallback Mode: Generate real RFC 7519 HMAC-SHA256 JWT Token
-    if (password.length >= 6) {
-      const mockUser = {
-        uid: 'jbc_admin_' + Date.now(),
-        email: trimmedEmail,
-        displayName: 'JBC Admin',
-        isLocalMock: true
-      };
-      
-      const jwtToken = generateFallbackJwt(mockUser);
-      saveSecureSessionJwt(jwtToken);
-      resetLoginRateLimit();
-      localStorage.setItem('jbc_admin_auth', JSON.stringify(mockUser));
-      
-      return { 
-        user: mockUser,
-        jwtToken
-      };
-    } else {
-      recordFailedLoginAttempt();
-      throw new Error('Please enter a valid email and password (minimum 6 characters).');
-    }
+    recordFailedLoginAttempt();
+    throw new Error('Authentication service is not configured. Please contact the administrator.');
   }
 }
 
 /**
- * Admin Authentication - Sign Out (Wipes JWT Session Vault)
+ * Admin Authentication - Sign Out (Wipes JWT Session Vault & cached lead data)
  */
 export async function logoutUser() {
   clearSecureSessionJwt();
+  try {
+    localStorage.removeItem('jbc_admin_auth');
+    localStorage.removeItem('jbc_contactMessages');
+    localStorage.removeItem('jbc_quoteRequests');
+  } catch {}
   if (isFirebaseConfigured && auth) {
     try {
       return await signOut(auth);
@@ -126,10 +111,8 @@ export async function logoutUser() {
       console.error('Firebase signout error:', error);
       throw error;
     }
-  } else {
-    localStorage.removeItem('jbc_admin_auth');
-    return Promise.resolve();
   }
+  return Promise.resolve();
 }
 
 /**

@@ -1,46 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Contact form submissions: Public write-only, Admin read/write
-    match /contactMessages/{messageId} {
-      allow create: if request.resource.data.fullName is string
-                    && request.resource.data.phone is string
-                    && request.resource.data.email is string
-                    && request.resource.data.message is string;
-      allow read, update, delete: if request.auth != null;
+
+    // Admin helper: requires authenticated Email/Password user.
+    // Recommended: also restrict to your exact admin email or custom claim in Firebase Console, e.g.:
+    //   && request.auth.token.email == 'your-admin-email@example.com'
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password';
     }
 
-    // Quote requests: Public write-only, Admin read/write
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Contact form submissions: Public create (strictly validated), Admin read/update/delete
+    match /contactMessages/{messageId} {
+      allow create: if request.resource.data.keys().hasOnly([
+                        'fullName', 'phone', 'email', 'serviceRequired',
+                        'message', 'leadType', 'submittedAt', 'createdAt', 'updatedAt'
+                      ])
+                    && isNonEmptyString(request.resource.data.fullName, 120)
+                    && isNonEmptyString(request.resource.data.phone, 30)
+                    && isNonEmptyString(request.resource.data.email, 160)
+                    && isNonEmptyString(request.resource.data.message, 3000)
+                    && isOptionalString(request.resource.data.serviceRequired, 120)
+                    && isOptionalString(request.resource.data.leadType, 40)
+                    && isOptionalString(request.resource.data.submittedAt, 40);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Quote requests: Public create (strictly validated), Admin read/update/delete
     match /quoteRequests/{quoteId} {
-      allow create: if request.resource.data.fullName is string
-                    && request.resource.data.phone is string
-                    && request.resource.data.email is string
-                    && request.resource.data.projectDescription is string;
-      allow read, update, delete: if request.auth != null;
+      allow create: if request.resource.data.keys().hasOnly([
+                        'fullName', 'phone', 'email', 'serviceRequired',
+                        'siteAddress', 'googleMapsLink', 'projectType',
+                        'message', 'projectDescription', 'status',
+                        'leadType', 'submittedAt', 'createdAt', 'updatedAt'
+                      ])
+                    && isNonEmptyString(request.resource.data.fullName, 120)
+                    && isNonEmptyString(request.resource.data.phone, 30)
+                    && isNonEmptyString(request.resource.data.email, 160)
+                    && isNonEmptyString(request.resource.data.projectDescription, 4000)
+                    && isOptionalString(request.resource.data.serviceRequired, 120)
+                    && isOptionalString(request.resource.data.siteAddress, 300)
+                    && isOptionalString(request.resource.data.googleMapsLink, 500)
+                    && isOptionalString(request.resource.data.projectType, 120)
+                    && isOptionalString(request.resource.data.message, 4000)
+                    && request.resource.data.status == 'Not Contacted'
+                    && isOptionalString(request.resource.data.leadType, 40)
+                    && isOptionalString(request.resource.data.submittedAt, 40);
+      allow read, update, delete: if isAdmin();
     }
 
     // Projects: Public read, Admin write
     match /projects/{projectId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isAdmin();
     }
 
     // Testimonials: Public read, Admin write
     match /testimonials/{testimonialId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isAdmin();
     }
 
     // Settings & Company Info: Public read, Admin write
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isAdmin();
     }
 
-    // Default catch-all: Admin read/write
+    // Default deny for all other collections
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

@@ -15,8 +15,10 @@ import {
   onSnapshot
 } from 'firebase/firestore';
 
+const SENSITIVE_COLLECTIONS = new Set(['contactMessages', 'quoteRequests']);
+
 /**
- * Safely add a document to a Firestore collection (with resilient offline/local fallback).
+ * Safely add a document to a Firestore collection (with resilient offline/local fallback for non-sensitive collections).
  */
 export async function addDocumentSafely(collectionName, data) {
   if (isFirebaseConfigured && db) {
@@ -28,6 +30,9 @@ export async function addDocumentSafely(collectionName, data) {
       });
       return { success: true, id: docRef.id, isLocal: false };
     } catch (error) {
+      if (SENSITIVE_COLLECTIONS.has(collectionName)) {
+        throw error;
+      }
       console.warn(`Firestore write encountered notice for ${collectionName} (${error.code || error.message}). Persisting to local offline storage.`);
       const mockId = 'local_' + Date.now();
       const stored = JSON.parse(localStorage.getItem(`jbc_${collectionName}`) || '[]');
@@ -44,6 +49,9 @@ export async function addDocumentSafely(collectionName, data) {
       return { success: true, id: mockId, isLocal: true, fallback: true, error: error.code || error.message };
     }
   } else {
+    if (SENSITIVE_COLLECTIONS.has(collectionName)) {
+      throw new Error('Service temporarily unavailable. Please try again or contact us directly.');
+    }
     // Local storage fallback for offline/demo operation
     const mockId = 'local_' + Date.now();
     const stored = JSON.parse(localStorage.getItem(`jbc_${collectionName}`) || '[]');
@@ -161,7 +169,7 @@ export function subscribeToCollection(collectionName, callback, maxLimit = 100) 
       );
       const unsubscribe = onSnapshot(q, (snapshot) => {
         const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        if (items.length > 0) {
+        if (items.length > 0 && !SENSITIVE_COLLECTIONS.has(collectionName)) {
           localStorage.setItem(`jbc_${collectionName}`, JSON.stringify(items));
         }
         callback(items);

@@ -6,6 +6,7 @@ import { useProjects, seedAllProjectsToFirestore } from '../../services/projectS
 import { useLeads } from '../../services/leadService';
 import { uploadProjectImage } from '../../firebase/storage';
 import { SEO } from '../../seo/SEO';
+import { getSafeHttpUrl } from '../../utils/urlSecurity';
 import toast from 'react-hot-toast';
 import { 
   Settings, 
@@ -1788,9 +1789,9 @@ export function AdminDashboard() {
                                 <p className="truncate text-white font-medium" title={lead.siteAddress || lead.projectLocation}>
                                   {lead.siteAddress || lead.projectLocation || '—'}
                                 </p>
-                                {lead.googleMapsLink && (
+                                {getSafeHttpUrl(lead.googleMapsLink) && (
                                   <a
-                                    href={lead.googleMapsLink}
+                                    href={getSafeHttpUrl(lead.googleMapsLink)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1 text-[10px] text-blue-400 hover:underline"
@@ -3197,10 +3198,10 @@ export function AdminDashboard() {
                   )}
                 </p>
 
-                {viewingQuoteDetail.googleMapsLink && (
+                {getSafeHttpUrl(viewingQuoteDetail.googleMapsLink) && (
                   <div className="pt-1">
                     <a
-                      href={viewingQuoteDetail.googleMapsLink}
+                      href={getSafeHttpUrl(viewingQuoteDetail.googleMapsLink)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 text-blue-300 text-xs font-bold transition-all"

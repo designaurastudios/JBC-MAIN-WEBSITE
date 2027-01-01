@@ -9,21 +9,8 @@ import {
  * Service to manage and sync customer quote leads and contact inquiries in real time
  */
 export function useLeads() {
-  const [contactLeads, setContactLeads] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('jbc_contactMessages') || '[]');
-    } catch {
-      return [];
-    }
-  });
-
-  const [quoteLeads, setQuoteLeads] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('jbc_quoteRequests') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [contactLeads, setContactLeads] = useState([]);
+  const [quoteLeads, setQuoteLeads] = useState([]);
 
   const [loading, setLoading] = useState(true);
 

@@ -1,4 +1,5 @@
 import { addDocumentSafely } from '../firebase/firestore';
+import { getSafeHttpUrl } from '../utils/urlSecurity';
 
 /**
  * Service to handle customer quote requests.
@@ -11,7 +12,7 @@ export async function submitQuoteRequest(quoteData) {
     email: quoteData.email ? quoteData.email.trim() : '',
     serviceRequired: quoteData.serviceRequired || 'General Consultation',
     siteAddress: quoteData.siteAddress ? quoteData.siteAddress.trim() : (quoteData.projectLocation ? quoteData.projectLocation.trim() : ''),
-    googleMapsLink: quoteData.googleMapsLink ? quoteData.googleMapsLink.trim() : '',
+    googleMapsLink: getSafeHttpUrl(quoteData.googleMapsLink),
     projectType: quoteData.projectType || 'Residential Flat / Apartment',
     message: quoteData.message ? quoteData.message.trim() : (quoteData.projectDescription ? quoteData.projectDescription.trim() : ''),
     projectDescription: quoteData.message ? quoteData.message.trim() : (quoteData.projectDescription ? quoteData.projectDescription.trim() : ''),
